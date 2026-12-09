@@ -1,0 +1,251 @@
+<title>AI Foundry Opportunity Manager</title>
+<meta name="claude:search" content="A working prototype of an opportunity management system for an AI team: staff submit an idea through a short four-step form, the team scores it on five criteria and records a decision, tracks it on a Kanban pipeline, and reports estimated and actual benefits. Stone background with black type and a brick-red accent, laid out like a ruled planning ledger. Also called an intake and triage tool, a project pipeline board or a benefits tracker.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a small digital team
+   IDEA a planning office ledger: every opportunity is a ruled row with one reference
+   PICTURE the live working screen itself: form, triage desk, pipeline board, benefits ledger
+   COLOUR stone ground, black ink, white panels, brick red for decisions and totals
+   TYPE Schibsted Grotesk 700 + Schibsted Grotesk
+   LAYOUT modest title and tab row across the top, the working view beneath at full width; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#eeebe6);--mute:light-dark(#5d5850,#a9a39a);--panel:light-dark(#ffffff,#221f1c);--line:light-dark(#cfcac2,#3a3530);--brick:light-dark(#c8371e,#ff6a4d);--brickbg:light-dark(#f7e3de,#3a201a);--ok:light-dark(#1f6b3a,#6fd39a);--okbg:light-dark(#e1f0e5,#17301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:20px 40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:14px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+.sub{color:var(--mute);font-size:14px;margin:6px 0 0}
+.reset{font:inherit;font-size:14px;background:none;border:1px solid var(--line);color:var(--ink);padding:8px 12px;border-radius:6px;cursor:pointer}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 18px}
+nav a{padding:10px 14px;border-radius:6px;color:var(--ink);text-decoration:none;font-weight:500;font-size:15px;border:1px solid transparent}
+nav a:hover{border-color:var(--line)}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav .role{color:var(--mute);font-size:13px;align-self:center;margin-left:8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:clamp(16px,2.4vw,26px)}
+h2{font-size:24px;letter-spacing:-.01em;margin:0 0 4px}
+h3{font-size:17px;margin:18px 0 8px}
+.lead{color:var(--mute);margin:0 0 16px;font-size:15px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
+label{display:block;font-weight:500;font-size:15px;margin:12px 0 4px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+.hint{color:var(--mute);font-size:13px;margin:4px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.btn{font:inherit;font-weight:700;font-size:15px;padding:11px 18px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;min-height:44px}
+.btn.ghost{background:none;color:var(--ink)}
+.btn.red{background:var(--brick);border-color:var(--brick);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 18px;padding:0;list-style:none;font-size:13px}
+.steps li{border-top:4px solid var(--line);padding-top:6px;color:var(--mute)}
+.steps li.on{border-color:var(--brick);color:var(--ink);font-weight:700}
+.steps li.done{border-color:var(--ink);color:var(--ink)}
+.err{color:var(--brick);font-size:14px;margin-top:8px;font-weight:500}
+.ref{font-size:clamp(40px,7vw,64px);font-weight:700;letter-spacing:-.02em;color:var(--brick);line-height:1}
+.time{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+.time li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.time b{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;border-bottom:2px solid var(--ink);padding:8px 8px}
+td{border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:top}
+tr.sel td{background:var(--brickbg)}
+tr.click{cursor:pointer}
+td b{white-space:nowrap}
+@media(min-width:861px){.desk>.panel:first-child{position:sticky;top:12px}}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.tag.red{background:var(--brickbg);border-color:var(--brick);color:var(--brick)}
+.tag.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.side div{border:1px solid var(--line);border-radius:6px;padding:12px;font-size:15px}
+.side h4{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:500}
+.crit{display:grid;grid-template-columns:minmax(0,1fr) 120px 44px 56px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.crit input[type=range]{padding:0;border:0;background:none;accent-color:var(--brick);height:44px}
+.crit small{color:var(--mute);display:block;font-size:13px}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0 4px;font-weight:700}
+.total span:last-child{font-size:32px;color:var(--brick);font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute);margin:4px 0 0}
+.hist{font-size:14px;color:var(--mute);padding-left:18px;margin:6px 0 0}
+.board{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:280px}
+.col h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between}
+.card{border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:6px;padding:10px;margin-bottom:10px;background:var(--bg);font-size:14px}
+.card.app{border-left-color:var(--brick)}
+.card .t{font-weight:700;font-size:15px;margin:2px 0 4px}
+.card .mv{display:flex;gap:6px;margin-top:8px}
+.card .mv button{font:inherit;font-size:13px;padding:6px 10px;border-radius:5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:36px}
+.card .warn{color:var(--brick);font-size:13px;margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.tile span{display:block;font-size:13px;color:var(--mute)}
+.tile b{font-size:clamp(26px,3.4vw,36px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile.act b{color:var(--brick)}
+.bars{display:grid;gap:10px;margin:8px 0 6px}
+.bar{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;font-size:14px}
+.bar .tr{height:14px;background:var(--bg);border-radius:3px;position:relative;overflow:hidden}
+.bar .e{position:absolute;inset:0 auto 0 0;background:var(--line)}
+.bar .a{position:absolute;inset:0 auto 0 0;background:var(--brick);height:60%;top:20%}
+.key{font-size:13px;color:var(--mute);display:flex;gap:16px;flex-wrap:wrap}
+.key i{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:6px;border-radius:2px}
+.inline{display:flex;gap:6px;align-items:center}
+.inline input{width:90px;padding:6px 8px;font-size:15px}
+.inline button{font:inherit;font-size:13px;padding:6px 10px;border-radius:5px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+footer{color:var(--mute);font-size:13px;margin-top:22px}
+@media(max-width:860px){.desk{grid-template-columns:1fr}}
+@media(max-width:600px){.side{grid-template-columns:1fr}.crit{grid-template-columns:1fr 90px 36px 48px}.bar{grid-template-columns:100px 1fr 70px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}.steps{font-size:12px}}
+</style>
+
+<div class="band">
+<header>
+ <div><h1>AI Foundry Opportunity Manager</h1>
+ <p class="sub">Working prototype by Team H02 · test data only, stored in this browser</p></div>
+ <div class="row" style="margin:0"><button class="reset" id="load50">Load 50 test requests</button><button class="reset" id="reset">Reset demo data</button></div>
+</header>
+<nav id="nav">
+ <a href="#submit">Submit an idea</a><a href="#mine">My requests</a><span class="role">Foundry team:</span><a href="#triage">Triage</a><a href="#pipeline">Pipeline</a><a href="#benefits">Benefits</a>
+</nav>
+<main id="view"></main>
+<footer>Scoring uses the five criteria in the Project Initiation Document. Weights are the team's proposal: benefit potential and speed to value highest. All names and figures are sample data.</footer>
+</div>
+
+<script>
+{
+const CRIT=[["sa","Strategic alignment",20,"Fit with Foundry and university priorities"],["bp","Benefit potential",30,"Staff time, money, service, risk, data"],["sv","Speed to value",25,"How soon benefits arrive"],["cx","Complexity",15,"5 = simple to build"],["rr","Resource requirements",10,"5 = few resources needed"]];
+const STAGES=["New","In Review","Awaiting Approval","In Progress","Completed"];
+const OTHER={Decline:"Declined",Defer:"Deferred","Merge as duplicate":"Merged","Redirect to another team":"Redirected","Send back to requester":"Back with requester"};
+const DEPTS=["Student Services","Finance","Procurement","Registry","Estates","HR","Library","IT Services"];
+const CATS=["Not sure","Spreadsheet replacement","Process automation","Reporting improvement","AI assistant","Workflow digitisation"];
+const TEXTCATS=["Service","Risk reduction","Data","Strategic"];
+const today=()=>{const d=new Date();return d.getDate()+" "+d.toLocaleString("en-GB",{month:"short"})+" "+d.getFullYear()};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const gbp=n=>"£"+Math.round(n).toLocaleString("en-GB");
+const hrs=n=>Math.round(n).toLocaleString("en-GB");
+function seed(){return [
+ {id:"AIF-027",title:"Timetable change request form",desc:"Timetable changes arrive by email and are re-typed into a spreadsheet.",cur:"Emails re-typed into a shared spreadsheet; changes often missed.",dept:"Registry",cat:"Workflow digitisation",freq:50,people:3,mins:10,personal:false,owner:"Registry Operations Lead",stage:"Completed",requester:"other",scores:{sa:4,bp:4,sv:5,cx:4,rr:4},decision:{type:"Accept",reason:"Frequent manual re-typing; simple form and list.",by:"Digital Project Manager",date:"12 Oct 2026"},est:{h:300,gbp:0},act:{h:360,gbp:0},text:{Data:"One list replaces three personal spreadsheets."},hist:["Submitted 2 Oct 2026","Accepted 12 Oct 2026","Delivered 20 Nov 2026"]},
+ {id:"AIF-031",title:"Contract renewal reminders",desc:"Renewal dates tracked in one officer's spreadsheet; renewals sometimes missed.",cur:"Officer checks dates monthly and emails budget holders.",dept:"Procurement",cat:"Spreadsheet replacement",freq:1,people:1,mins:480,personal:false,owner:"Head of Procurement",stage:"Completed",requester:"other",scores:{sa:5,bp:4,sv:5,cx:5,rr:4},decision:{type:"Accept",reason:"Clear monthly saving and avoids missed renewals.",by:"Digital Project Manager",date:"5 Oct 2026"},est:{h:96,gbp:5000},act:{h:90,gbp:5000},text:{"Risk reduction":"No missed contract renewals."},hist:["Submitted 28 Sep 2026","Accepted 5 Oct 2026","Delivered 2 Nov 2026"]},
+ {id:"AIF-042",title:"Automate student enquiry responses",desc:"Routine enquiries are answered one by one from a shared inbox.",cur:"Four advisers copy answers from a Word document into replies.",dept:"Student Services",cat:"AI assistant",freq:250,people:4,mins:3,personal:true,owner:"",stage:"In Review",requester:"demo",scores:{sa:5,bp:5,sv:4,cx:4,rr:3},decision:null,est:{h:600,gbp:0},act:null,text:{Service:"Faster replies to student enquiries."},hist:["Submitted 2 Dec 2026","Moved to In Review 4 Dec 2026"]},
+ {id:"AIF-050",title:"Expense claim approval flow",desc:"Paper expense claims are signed and scanned before payment.",cur:"Claims printed, signed, scanned and emailed to Finance.",dept:"Finance",cat:"Process automation",freq:85,people:2,mins:6,personal:true,owner:"Finance Systems Manager",stage:"Awaiting Approval",requester:"other",scores:{sa:4,bp:4,sv:3,cx:3,rr:3},decision:{type:"Accept",reason:"High volume; removes printing and scanning.",by:"Triage panel",date:"3 Dec 2026"},est:{h:204,gbp:13000},act:null,text:{Strategic:"Supports reducing reliance on paper and spreadsheets."},hist:["Submitted 20 Nov 2026","Accepted 3 Dec 2026"]},
+ {id:"AIF-051",title:"Room booking clash report",desc:"Clashes are found by comparing two exports by hand each week.",cur:"Weekly manual comparison of two spreadsheets.",dept:"Estates",cat:"Reporting improvement",freq:4,people:1,mins:90,personal:false,owner:"",stage:"New",requester:"other",scores:{sa:3,bp:3,sv:4,cx:4,rr:4},decision:null,est:{h:72,gbp:0},act:null,text:{},hist:["Submitted 7 Dec 2026"]},
+ {id:"AIF-052",title:"Library fines letter merge",desc:"Letters are mail-merged manually every month.",cur:"Monthly manual mail merge from the library system export.",dept:"Library",cat:"Process automation",freq:1,people:1,mins:240,personal:true,owner:"",stage:"New",requester:"demo",scores:{sa:3,bp:2,sv:4,cx:4,rr:4},decision:null,est:{h:48,gbp:0},act:null,text:{},hist:["Submitted 8 Dec 2026"]}
+];}
+let S;
+function load(){try{const v=JSON.parse(localStorage.getItem("aif-h02")||"null");if(v&&v.items)return v}catch(e){}return {items:seed(),next:53,sel:"AIF-042",draft:{step:0}}}
+function save(){try{localStorage.setItem("aif-h02",JSON.stringify(S))}catch(e){}}
+S=load();
+const score=r=>CRIT.reduce((t,[k,,w])=>t+(r.scores[k]||0)*w/100,0);
+const estH=r=>(+r.freq||0)*12*(+r.people||0)*(+r.mins||0)/60;
+const byId=id=>S.items.find(r=>r.id===id);
+const V=document.getElementById("view");
+
+function viewSubmit(){
+ const d=S.draft,st=d.step||0,names=["Request details","Categorise","Additional info","Review"];
+ const steps=`<ol class="steps">${names.map((n,i)=>`<li class="${i===st?"on":i<st?"done":""}">${i+1}. ${n}</li>`).join("")}</ol>`;
+ if(d.done){const r=byId(d.done);V.innerHTML=`<div class="panel"><h2>Request submitted</h2><p class="lead">Your reference stays with this idea until its benefits are reported.</p><div class="ref">${esc(r.id)}</div><p>${esc(r.title)}</p><h3>What happens next</h3><ol class="time"><li><b>1</b><span>The Foundry team reviews your request and may contact you to understand the problem.</span></li><li><b>2</b><span>It is assessed against the five Foundry criteria and a decision is made.</span></li><li><b>3</b><span>You see the decision and the reason under My requests.</span></li></ol><div class="row"><a class="btn" href="#mine">Go to My requests</a><button class="btn ghost" id="again">Submit another idea</button></div></div>`;
+  document.getElementById("again").onclick=()=>{S.draft={step:0};save();render()};return}
+ let body="";
+ if(st===0)body=`<label for="f-title">Short title *</label><input id="f-title" value="${esc(d.title)}" placeholder="e.g. Expense claims are printed and scanned">
+ <label for="f-desc">Describe the problem in your own words *</label><textarea id="f-desc" placeholder="What happens today, and what goes wrong?">${esc(d.desc)}</textarea><p class="hint">No technical knowledge needed: tell us about the problem, not the solution.</p>
+ <label for="f-dept">Your department *</label><select id="f-dept"><option value="">Choose…</option>${DEPTS.map(x=>`<option ${d.dept===x?"selected":""}>${x}</option>`).join("")}</select>`;
+ if(st===1)body=`<label for="f-cat">What kind of help do you think you need?</label><select id="f-cat">${CATS.map(x=>`<option ${d.cat===x?"selected":""}>${x}</option>`).join("")}</select><p class="hint">Choose "Not sure" if you don't know. The Foundry team will categorise it.</p>
+ <div class="grid2"><div><label for="f-freq">How often does the task happen? (times a month)</label><input id="f-freq" type="number" min="0" inputmode="numeric" value="${esc(d.freq??"")}"></div><div><label for="f-people">How many people do it?</label><input id="f-people" type="number" min="0" inputmode="numeric" value="${esc(d.people??"")}"></div></div>
+ <label for="f-mins">Roughly how many minutes could be saved each time?</label><input id="f-mins" type="number" min="0" inputmode="numeric" value="${esc(d.mins??"")}">`;
+ if(st===2)body=`<label for="f-cur">Which tools, spreadsheets or systems do you use now?</label><input id="f-cur" value="${esc(d.cur)}">
+ <label for="f-pers">Does it involve personal information about staff or students, or financial information? *</label><select id="f-pers"><option value="">Choose…</option><option ${d.personal==="Yes"?"selected":""}>Yes</option><option ${d.personal==="No"?"selected":""}>No</option><option ${d.personal==="Not sure"?"selected":""}>Not sure</option></select>
+ <label for="f-owner">Who in your area could own and test a solution? (optional)</label><input id="f-owner" value="${esc(d.owner)}">`;
+ if(st===3){const h=estH(d);body=`<table><tbody>${[["Title",d.title],["Problem",d.desc],["Department",d.dept],["Kind of help",d.cat||"Not sure"],["Personal or financial data",d.personal],["Current tools",d.cur||"–"],["Possible owner",d.owner||"–"],["Estimated time saved",h?hrs(h)+" hours a year ("+(d.freq||0)+" × 12 × "+(d.people||0)+" people × "+(d.mins||0)+" min ÷ 60)":"Not given"]].map(([a,b])=>`<tr><th scope="row" style="width:34%">${a}</th><td>${esc(b)}</td></tr>`).join("")}</tbody></table>`}
+ V.innerHTML=`<div class="panel"><h2>Submit an idea to the AI Foundry</h2><p class="lead">Four short steps. About three minutes.</p>${steps}<form id="f" novalidate>${body}<div class="err" id="err" role="alert"></div><div class="row">${st>0?`<button type="button" class="btn ghost" id="back">Back</button>`:""}<button class="btn ${st===3?"red":""}" type="submit">${st===3?"Submit request":"Continue"}</button></div></form></div>`;
+ const f=document.getElementById("f"),g=id=>{const el=document.getElementById(id);return el?el.value.trim():undefined};
+ function grab(){for(const k of["title","desc","dept","cat","freq","people","mins","cur","owner"]){const v=g("f-"+k);if(v!==undefined)d[k]=v}const p=g("f-pers");if(p!==undefined)d.personal=p}
+ if(st>0)document.getElementById("back").onclick=()=>{grab();d.step=st-1;save();render()};
+ f.onsubmit=e=>{e.preventDefault();grab();let m="";
+  if(st===0&&(!d.title||!d.desc||!d.dept))m="Please give a title, describe the problem and choose your department.";
+  if(st===1&&[d.freq,d.people,d.mins].some(x=>x!==""&&x!=null&&+x<0))m="Numbers cannot be negative.";
+  if(st===2&&!d.personal)m="Please say whether personal or financial information is involved.";
+  if(m){document.getElementById("err").textContent=m;return}
+  if(st<3){d.step=st+1;save();render();return}
+  const id="AIF-"+String(S.next++).padStart(3,"0");
+  S.items.push({id,title:d.title,desc:d.desc,cur:d.cur||"Not given",dept:d.dept,cat:d.cat||"Not sure",freq:+d.freq||0,people:+d.people||0,mins:+d.mins||0,personal:d.personal!=="No",owner:d.owner||"",stage:"New",requester:"demo",scores:{sa:3,bp:3,sv:3,cx:3,rr:3},decision:null,est:{h:estH(d),gbp:0},act:null,text:{},hist:["Submitted "+today()]});
+  S.draft={done:id};S.sel=id;save();render()};
+}
+function viewMine(){
+ const mine=S.items.filter(r=>r.requester==="demo");
+ V.innerHTML=`<div class="panel"><h2>My requests</h2><p class="lead">Signed in as a demo requester. You see your own requests and the decisions made about them.</p><div class="scroll"><table class="stack"><thead><tr><th>Reference</th><th>Title</th><th>Submitted</th><th>Status</th><th>Decision and reason</th></tr></thead><tbody>${mine.map(r=>`<tr><td data-l="Reference"><b>${esc(r.id)}</b></td><td data-l="Title">${esc(r.title)}</td><td data-l="Submitted">${esc((r.hist[0]||"").replace("Submitted ",""))}</td><td data-l="Status"><span class="tag ${r.stage==="Completed"?"ok":""}">${esc(r.stage)}</span></td><td data-l="Decision">${r.decision?esc(r.decision.type+": "+r.decision.reason):"Not decided yet"}</td></tr>`).join("")||`<tr><td colspan="5">You have not submitted anything yet.</td></tr>`}</tbody></table></div></div>`;
+}
+function viewTriage(){
+ const q=S.items.filter(r=>["New","In Review"].includes(r.stage));
+ let r=byId(S.sel);if(!r||!q.includes(r))r=q[0];
+ const list=`<div class="panel"><h2>Triage</h2><p class="lead">${q.length} request${q.length===1?"":"s"} waiting for a decision.</p><div class="scroll"><table><thead><tr><th>Ref</th><th>Title</th><th>Dept</th><th class="num">Score</th></tr></thead><tbody>${q.map(x=>`<tr class="click ${r&&x.id===r.id?"sel":""}" data-id="${esc(x.id)}" tabindex="0"><td><b>${esc(x.id)}</b></td><td>${esc(x.title)}</td><td>${esc(x.dept)}</td><td class="num">${score(x).toFixed(2)}</td></tr>`).join("")||`<tr><td colspan="4">Nothing waiting. New requests appear here.</td></tr>`}</tbody></table></div></div>`;
+ if(!r){V.innerHTML=list;return}
+ const t=score(r),rec=t>=4?"High":t>=3?"Medium":"Low";
+ const desk=`<div class="panel"><h2>${esc(r.id)} · ${esc(r.title)}</h2><p class="lead">${esc(r.dept)} · ${esc(r.cat)} · ${r.personal?'<span class="tag red">Personal or financial data: DPIA needed before build</span>':'<span class="tag">No personal or financial data</span>'}</p>
+ <div class="side"><div><h4>Current process</h4>${esc(r.cur)}</div><div><h4>Problem described by requester</h4>${esc(r.desc)}</div></div>
+ <h3>Score against the five criteria</h3>${CRIT.map(([k,n,w,h])=>`<div class="crit"><label for="s-${k}" style="margin:0">${n}<small>${h}</small></label><input type="range" id="s-${k}" min="1" max="5" step="1" value="${r.scores[k]}"><span class="num"><b>${r.scores[k]}</b>/5</span><span class="num">${w}%</span></div>`).join("")}
+ <div class="total"><span>Weighted score · recommended priority ${rec}</span><span>${t.toFixed(2)}</span></div><p class="note">The score supports the decision. The Digital Project Manager makes the final decision.</p>
+ <p class="note">Estimated benefit: ${hrs(r.est.h)} staff hours a year (${r.freq} times a month × 12 × ${r.people} people × ${r.mins} min ÷ 60).</p>
+ <h3>Record the decision</h3><form id="dec" novalidate><div class="grid2"><div><label for="d-type">Decision *</label><select id="d-type"><option value="">Choose…</option><option>Accept</option>${Object.keys(OTHER).map(x=>`<option>${x}</option>`).join("")}</select></div><div><label for="d-by">Decided by *</label><select id="d-by"><option>Digital Project Manager</option><option>Triage panel</option><option>Director of Digital Transformation</option></select></div></div>
+ <label for="d-reason">Reason for the decision *</label><textarea id="d-reason" placeholder="The requester will see this reason."></textarea>
+ <label for="d-owner">Business owner ${r.personal?"":"(needed before work starts)"}</label><input id="d-owner" value="${esc(r.owner)}">
+ <div class="err" id="derr" role="alert"></div><div class="row"><button class="btn red" type="submit">Confirm decision</button>${r.stage==="New"?`<button type="button" class="btn ghost" id="rev">Mark as In Review</button>`:""}</div></form>
+ <h3>History</h3><ul class="hist">${r.hist.map(h=>`<li>${esc(h)}</li>`).join("")}</ul></div>`;
+ V.innerHTML=`<div class="desk">${list}${desk}</div>`;
+ V.querySelectorAll("tr.click").forEach(tr=>{const go=()=>{S.sel=tr.dataset.id;save();render()};tr.onclick=go;tr.onkeydown=e=>{if(e.key==="Enter")go()}});
+ CRIT.forEach(([k])=>{document.getElementById("s-"+k).oninput=e=>{r.scores[k]=+e.target.value;save();const y=scrollY;render();scrollTo(0,y);document.getElementById("s-"+k).focus()}});
+ const rv=document.getElementById("rev");if(rv)rv.onclick=()=>{r.stage="In Review";r.hist.push("Moved to In Review "+today());save();render()};
+ document.getElementById("dec").onsubmit=e=>{e.preventDefault();const type=document.getElementById("d-type").value,reason=document.getElementById("d-reason").value.trim(),by=document.getElementById("d-by").value,owner=document.getElementById("d-owner").value.trim();
+  if(!type||!reason){document.getElementById("derr").textContent="Choose a decision and give a reason. The requester will see the reason.";return}
+  r.decision={type,reason,by,date:today()};r.owner=owner;r.stage=type==="Accept"?"Awaiting Approval":OTHER[type];r.hist.push(type+" by "+by+" "+today()+": "+reason);S.sel=null;save();render()};
+}
+function viewPipeline(){
+ const cols=STAGES.map(s=>{const items=S.items.filter(r=>r.stage===s);return `<section class="col" aria-label="${s}"><h3><span>${s}</span><span>${items.length}</span></h3>${items.map(r=>{const i=STAGES.indexOf(s);return `<div class="card ${s==="Awaiting Approval"?"app":""}"><div class="tag">${esc(r.id)}</div><div class="t">${esc(r.title)}</div><div>${esc(r.dept)} · score ${score(r).toFixed(2)}</div><div class="note">Owner: ${esc(r.owner||"not named")}</div><div class="mv">${i>0?`<button data-mv="${esc(r.id)}" data-d="-1">← Back</button>`:""}${i<4?`<button data-mv="${esc(r.id)}" data-d="1">${s==="Awaiting Approval"?"Approve →":"Next →"}</button>`:""}</div><div class="warn" id="w-${esc(r.id)}"></div></div>`}).join("")||'<p class="note">Empty</p>'}</section>`}).join("");
+ const others=S.items.filter(r=>!STAGES.includes(r.stage));
+ V.innerHTML=`<div class="panel" style="margin-bottom:14px"><h2>Pipeline</h2><p class="lead">Every opportunity by stage. Work cannot start until a named business owner has approved it.</p></div><div class="board">${cols}</div><div class="panel" style="margin-top:14px"><h3 style="margin-top:0">Other outcomes</h3>${others.length?`<div class="scroll"><table class="stack"><thead><tr><th>Ref</th><th>Title</th><th>Outcome</th><th>Reason</th></tr></thead><tbody>${others.map(r=>`<tr><td data-l="Ref"><b>${esc(r.id)}</b></td><td data-l="Title">${esc(r.title)}</td><td data-l="Outcome"><span class="tag">${esc(r.stage)}</span></td><td data-l="Reason">${esc(r.decision?r.decision.reason:"")}</td></tr>`).join("")}</tbody></table></div>`:'<p class="note">Declined, deferred, merged, redirected and sent-back requests appear here with their reason.</p>'}</div>`;
+ V.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{const r=byId(b.dataset.mv),i=STAGES.indexOf(r.stage),n=i+(+b.dataset.d);
+  if(r.stage==="Awaiting Approval"&&n===3&&!r.owner){document.getElementById("w-"+r.id).textContent="Name a business owner in Triage before approving.";return}
+  if(n===1&&!r.decision&&b.dataset.d==="1"){}
+  if(n>=2&&!r.decision){document.getElementById("w-"+r.id).textContent="Record a triage decision first.";return}
+  r.stage=STAGES[n];r.hist.push("Moved to "+r.stage+" "+today());save();render()});
+}
+function viewBenefits(){
+ const all=S.items.filter(r=>r.decision&&r.decision.type==="Accept"||r.stage==="Completed");
+ const eH=all.reduce((t,r)=>t+r.est.h,0),aH=all.reduce((t,r)=>t+(r.act?r.act.h:0),0),eG=all.reduce((t,r)=>t+r.est.gbp,0),aG=all.reduce((t,r)=>t+(r.act?r.act.gbp:0),0);
+ const mx=Math.max(eH,1);
+ const byDept={};all.forEach(r=>{const b=byDept[r.dept]||(byDept[r.dept]={e:0,a:0});b.e+=r.est.h;b.a+=r.act?r.act.h:0});
+ const dm=Math.max(1,...Object.values(byDept).map(b=>Math.max(b.e,b.a)));
+ V.innerHTML=`<div class="panel" style="margin-bottom:14px"><h2>Benefits</h2><p class="lead">${hrs(aH)} of ${hrs(eH)} estimated staff hours a year are already being achieved. Estimated and actual benefits are never added together.</p>
+ <div class="tiles"><div class="tile"><span>Estimated staff time (hours a year)</span><b>${hrs(eH)}</b></div><div class="tile act"><span>Actual staff time, rolling total</span><b>${hrs(aH)}</b></div><div class="tile"><span>Estimated financial benefit</span><b>${gbp(eG)}</b></div><div class="tile act"><span>Actual financial benefit, rolling total</span><b>${gbp(aG)}</b></div></div>
+ <h3>Staff hours by business area</h3><div class="key"><span><i style="background:var(--line)"></i>Estimated</span><span><i style="background:var(--brick)"></i>Actual</span></div>
+ <div class="bars">${Object.entries(byDept).sort((a,b)=>b[1].e-a[1].e).map(([k,b])=>`<div class="bar"><span>${esc(k)}</span><div class="tr"><div class="e" style="width:${b.e/dm*100}%"></div><div class="a" style="width:${b.a/dm*100}%"></div></div><span class="num">${hrs(b.a)} / ${hrs(b.e)}</span></div>`).join("")}</div></div>
+ <div class="panel"><h3 style="margin-top:0">Benefits by opportunity</h3><div class="scroll"><table class="stack"><thead><tr><th>Ref</th><th>Opportunity</th><th>Stage</th><th class="num">Est. hours</th><th class="num">Actual hours</th><th class="num">Est. £</th><th class="num">Actual £</th></tr></thead><tbody>${all.map(r=>`<tr><td data-l="Ref"><b>${esc(r.id)}</b></td><td data-l="Opportunity">${esc(r.title)}</td><td data-l="Stage">${esc(r.stage)}</td><td data-l="Est. hours" class="num">${hrs(r.est.h)}</td><td data-l="Actual hours" class="num">${r.act?hrs(r.act.h):r.stage==="Completed"?`<span class="inline"><input type="number" min="0" id="ah-${esc(r.id)}" aria-label="Actual hours"><button data-act="${esc(r.id)}">Save</button></span>`:"–"}</td><td data-l="Est. £" class="num">${r.est.gbp?gbp(r.est.gbp):"–"}</td><td data-l="Actual £" class="num">${r.act&&r.act.gbp?gbp(r.act.gbp):"–"}</td></tr>`).join("")}<tr><td data-l=""><b>Total</b></td><td></td><td></td><td class="num" data-l="Est. hours"><b>${hrs(eH)}</b></td><td class="num" data-l="Actual hours"><b>${hrs(aH)}</b></td><td class="num" data-l="Est. £"><b>${gbp(eG)}</b></td><td class="num" data-l="Actual £"><b>${gbp(aG)}</b></td></tr></tbody></table></div>
+ <p class="note">Actual benefits are added only after a solution has been in use. Benefits that cannot be counted are recorded in words below.</p>
+ <h3>Benefits recorded in words</h3><ul>${all.flatMap(r=>Object.entries(r.text||{}).map(([c,t])=>`<li><b>${esc(c)}:</b> ${esc(t)} (${esc(r.id)})</li>`)).join("")||"<li>None yet.</li>"}</ul></div>`;
+ V.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const r=byId(b.dataset.act),v=+document.getElementById("ah-"+r.id).value;if(!(v>=0)||document.getElementById("ah-"+r.id).value==="")return;r.act={h:v,gbp:0};r.hist.push("Actual benefit recorded "+today()+": "+v+" hours");save();render()});
+}
+const VIEWS={submit:viewSubmit,mine:viewMine,triage:viewTriage,pipeline:viewPipeline,benefits:viewBenefits};
+function render(){const k=(location.hash||"#triage").slice(1),v=VIEWS[k]?k:"triage";document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",a.getAttribute("href")==="#"+v)&&a.setAttribute("aria-current","page"));VIEWS[v]()}
+function gen50(){
+ let sd=20261214;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,pick=a=>a[Math.floor(rnd()*a.length)];
+ const TASKS=[["Overtime claims","re-keyed from paper forms"],["Room booking requests","handled by email"],["Course change requests","tracked in a spreadsheet"],["Supplier onboarding","checked by hand"],["Leave requests","approved by email chains"],["Equipment loans","logged in a paper book"],["Placement agreements","chased by phone"],["Event registrations","copied between lists"],["Purchase order approvals","signed on paper"],["Student feedback themes","summarised by hand"],["Contract expiry checks","done from a personal spreadsheet"],["Asset audits","counted on printed sheets"],["Timesheet reminders","sent one by one"],["Visitor sign-in","recorded on paper"],["Training records","kept in several spreadsheets"],["Mitigating circumstances forms","re-typed into a database"],["IT access requests","approved by email"],["Car park permits","issued manually"],["Exam room allocation","planned in a spreadsheet"],["Research ethics forms","tracked by email"],["Library inter-loan requests","logged by hand"],["Invoice queries","answered from a shared inbox"]];
+ const ACT=["Automate","Digitise","Replace spreadsheet for","Add reminders to","Create a dashboard for","Streamline"];
+ const plan=[["New",8],["In Review",6],["Awaiting Approval",6],["In Progress",8],["Completed",10],["Declined",3],["Deferred",2],["Back with requester",1]];
+ const DEC={Declined:["Decline","An existing feature in the current system already does this."],Deferred:["Defer","Worthwhile, but depends on a system upgrade next term."],"Back with requester":["Send back to requester","Please add how often the task happens and who does it."]};
+ const items=seed();let n=53;
+ plan.forEach(([stage,count])=>{for(let i=0;i<count;i++){
+  const [task,how]=pick(TASKS),dept=pick(DEPTS),freq=Math.round(2+rnd()*60),people=1+Math.floor(rnd()*4),mins=5+Math.floor(rnd()*40);
+  const sc={sa:2+Math.floor(rnd()*4),bp:2+Math.floor(rnd()*4),sv:2+Math.floor(rnd()*4),cx:2+Math.floor(rnd()*4),rr:2+Math.floor(rnd()*4)};
+  const r={id:"AIF-"+String(n++).padStart(3,"0"),title:pick(ACT)+" "+task.toLowerCase(),desc:task+" are "+how+", which takes time and causes errors.",cur:task+" are "+how+".",dept,cat:pick(CATS.slice(1)),freq,people,mins,personal:rnd()<0.35,owner:"",stage,requester:rnd()<0.15?"demo":"other",scores:sc,decision:null,est:{h:Math.round(freq*12*people*mins/60),gbp:rnd()<0.3?Math.round(rnd()*8+1)*1000:0},act:null,text:{},hist:["Submitted Nov 2026"]};
+  if(["Awaiting Approval","In Progress","Completed"].includes(stage)){r.decision={type:"Accept",reason:"Clear staff-time saving with low complexity.",by:rnd()<0.7?"Digital Project Manager":"Triage panel",date:"Nov 2026"};if(stage!=="Awaiting Approval"||rnd()<0.5)r.owner=dept+" manager"}
+  if(DEC[stage])r.decision={type:DEC[stage][0],reason:DEC[stage][1],by:"Digital Project Manager",date:"Nov 2026"};
+  if(stage==="Completed"){r.act={h:Math.round(r.est.h*(0.7+rnd()*0.5)),gbp:r.est.gbp?Math.round(r.est.gbp*(0.8+rnd()*0.3)/100)*100:0};if(rnd()<0.5)r.text[pick(TEXTCATS)]="Fewer errors and faster responses for "+dept+"."}
+  r.hist.push(r.decision?r.decision.type+" by "+r.decision.by:"Awaiting triage");items.push(r)}});
+ return items;
+}
+document.getElementById("load50").onclick=()=>{S={items:gen50(),next:97,sel:null,draft:{step:0}};save();location.hash="#pipeline";render()};
+document.getElementById("reset").onclick=()=>{S={items:seed(),next:53,sel:"AIF-042",draft:{step:0}};save();render()};
+addEventListener("hashchange",render);
+render();
+}
+</script>
